@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Discord Bind Callback</title>
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../../_shared/callback-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../_shared/callback.css" />
+    <style>
+      :root { --provider-accent: #5865f2; }
+      html.dark { --provider-accent: #8ea1ff; }
+      .hidden { display: none !important; }
+      .back-btn {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 10px 24px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: inherit;
+        letter-spacing: 0.04em;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: background 0.2s;
+        text-decoration: none;
+      }
+      .back-btn:hover { background: var(--card2); }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="shell">
+      <div class="content">
+        <div class="badge">Discord</div>
+        <h1 id="title" class="title">Binding in progress</h1>
+        <p id="status" class="status">Please wait. This usually takes a moment.</p>
+        <div id="spinnerWrap" class="spinnerWrap" aria-hidden="true"><div class="spinner"></div></div>
+        <a id="backBtn" class="back-btn hidden" href="/profile">Go Back</a>
+      </div>
+    </div>
+
+    <script>
+      const base = `${window.location.origin}/api/users/bind/discord`;
+      const titleEl = document.getElementById("title");
+      const statusEl = document.getElementById("status");
+      const spinnerWrap = document.getElementById("spinnerWrap");
+      const backBtnEl = document.getElementById("backBtn");
+
+      const messages = {
+        en: {
+          title: "Binding in progress",
+          wait: "Please wait. This usually takes a moment.",
+          success: "Bind successful. Redirecting...",
+          failed: "Bind failed. Please try again.",
+          discordAlreadyBound: "This Discord account is already bound to another account.",
+          discordTokenInvalid: "Invalid Discord authorization. Please try again.",
+          discordApiError: "Discord service is temporarily unavailable. Please try again later.",
+          discordBindFailed: "Failed to bind Discord. Please try again.",
+          stateInvalid: "Invalid Discord state. Please try again.",
+          codeMissing: "Missing Discord authorization code.",
+          requestFailed: "Request failed. Please try again later.",
+          goBack: "Go Back"
+        },
+        "zh-TW": {
+          title: "綁定進行中",
+          wait: "請稍候，通常只需要一小會兒。",
+          success: "綁定成功，正在跳轉...",
+          failed: "綁定失敗，請重試。",
+          discordAlreadyBound: "此 Discord 帳號已綁定到其他帳號。",
+          discordTokenInvalid: "Discord 授權無效，請重試。",
+          discordApiError: "Discord 服務暫時不可用，請稍後再試。",
+          discordBindFailed: "Discord 綁定失敗，請重試。",
+          stateInvalid: "Discord 狀態無效，請重試。",
+          codeMissing: "缺少 Discord 授權代碼。",
+          requestFailed: "請求失敗，請稍後重試。",
+          goBack: "返回"
+        },
+        "zh-CN": {
+          title: "绑定进行中",
+          wait: "请稍候，通常只需要一小会儿。",
+          success: "绑定成功，正在跳转...",
+          failed: "绑定失败，请重试。",
+          discordAlreadyBound: "此 Discord 账号已绑定到其他账号。",
+          discordTokenInvalid: "Discord 授权无效，请重试。",
+          discordApiError: "Discord 服务暂时不可用，请稍后再试。",
+          discordBindFailed: "Discord 绑定失败，请重试。",
+          stateInvalid: "Discord 状态无效，请重试。",
+          codeMissing: "缺少 Discord 授权码。",
+          requestFailed: "请求失败，请稍后重试。",
+          goBack: "返回"
+        },
+        vi: {
+          title: "Đang liên kết",
+          wait: "Vui lòng chờ. Việc này thường chỉ mất một lúc.",
+          success: "Liên kết thành công. Đang chuyển hướng...",
+          failed: "Liên kết thất bại. Vui lòng thử lại.",
+          discordAlreadyBound: "Tài khoản Discord này đã được liên kết với tài khoản khác.",
+          discordTokenInvalid: "Ủy quyền Discord không hợp lệ. Vui lòng thử lại.",
+          discordApiError: "Dịch vụ Discord tạm thời không khả dụng. Vui lòng thử lại sau.",
+          discordBindFailed: "Liên kết Discord thất bại. Vui lòng thử lại.",
+          stateInvalid: "Trạng thái Discord không hợp lệ. Vui lòng thử lại.",
+          codeMissing: "Thiếu mã ủy quyền Discord.",
+          requestFailed: "Yêu cầu thất bại. Vui lòng thử lại sau.",
+          goBack: "Quay lại"
+        },
+        ja: {
+          title: "連携中",
+          wait: "しばらくお待ちください。通常はすぐに完了します。",
+          success: "連携成功。リダイレクト中...",
+          failed: "連携に失敗しました。もう一度お試しください。",
+          discordAlreadyBound: "この Discord アカウントはすでに別のアカウントに連携されています。",
+          discordTokenInvalid: "Discord 認証が無効です。もう一度お試しください。",
+          discordApiError: "Discord サービスは一時的に利用できません。後でもう一度お試しください。",
+          discordBindFailed: "Discord の連携に失敗しました。もう一度お試しください。",
+          stateInvalid: "Discord の state が無効です。もう一度お試しください。",
+          codeMissing: "Discord の認可コードがありません。",
+          requestFailed: "リクエストに失敗しました。後でもう一度お試しください。",
+          goBack: "戻る"
+        },
+        id: {
+          title: "Menghubungkan",
+          wait: "Mohon tunggu. Ini biasanya hanya sebentar.",
+          success: "Berhasil terhubung. Mengalihkan...",
+          failed: "Gagal menghubungkan. Silakan coba lagi.",
+          discordAlreadyBound: "Akun Discord ini sudah terhubung ke akun lain.",
+          discordTokenInvalid: "Otorisasi Discord tidak valid. Silakan coba lagi.",
+          discordApiError: "Layanan Discord sedang tidak tersedia. Silakan coba lagi nanti.",
+          discordBindFailed: "Gagal menghubungkan Discord. Silakan coba lagi.",
+          stateInvalid: "State Discord tidak valid. Silakan coba lagi.",
+          codeMissing: "Kode otorisasi Discord tidak ada.",
+          requestFailed: "Permintaan gagal. Silakan coba lagi nanti.",
+          goBack: "Kembali"
+        },
+        fr: {
+          title: "Liaison en cours",
+          wait: "Veuillez patienter. Cela prend généralement un instant.",
+          success: "Liaison réussie. Redirection...",
+          failed: "Échec de la liaison. Veuillez réessayer.",
+          discordAlreadyBound: "Ce compte Discord est déjà lié à un autre compte.",
+          discordTokenInvalid: "Autorisation Discord invalide. Veuillez réessayer.",
+          discordApiError: "Le service Discord est temporairement indisponible. Veuillez réessayer plus tard.",
+          discordBindFailed: "Échec de la liaison Discord. Veuillez réessayer.",
+          stateInvalid: "État Discord invalide. Veuillez réessayer.",
+          codeMissing: "Code d'autorisation Discord manquant.",
+          requestFailed: "Échec de la requête. Veuillez réessayer plus tard.",
+          goBack: "Retour"
+        },
+        de: {
+          title: "Verknüpfung läuft",
+          wait: "Bitte warten. Das dauert normalerweise nur einen Moment.",
+          success: "Verknüpfung erfolgreich. Weiterleitung...",
+          failed: "Verknüpfung fehlgeschlagen. Bitte erneut versuchen.",
+          discordAlreadyBound: "Dieses Discord-Konto ist bereits mit einem anderen Konto verknüpft.",
+          discordTokenInvalid: "Ungültige Discord-Autorisierung. Bitte erneut versuchen.",
+          discordApiError: "Der Discord-Dienst ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
+          discordBindFailed: "Discord-Verknüpfung fehlgeschlagen. Bitte erneut versuchen.",
+          stateInvalid: "Ungültiger Discord-Status. Bitte erneut versuchen.",
+          codeMissing: "Discord-Autorisierungscode fehlt.",
+          requestFailed: "Anfrage fehlgeschlagen. Bitte später erneut versuchen.",
+          goBack: "Zurück"
+        }
+      };
+
+      function resolveLang() {
+        try {
+          const raw = localStorage.getItem("i18nextLng") || "";
+          if (!raw) return "en";
+          if (raw.startsWith("zh-TW")) return "zh-TW";
+          if (raw.startsWith("zh-CN") || raw.startsWith("zh")) return "zh-CN";
+          if (raw.startsWith("vi")) return "vi";
+          if (raw.startsWith("ja")) return "ja";
+          if (raw.startsWith("id")) return "id";
+          if (raw.startsWith("fr")) return "fr";
+          if (raw.startsWith("de")) return "de";
+          return "en";
+        } catch {
+          return "en";
+        }
+      }
+
+      const lang = resolveLang();
+      const i18n = messages[lang] || messages.en;
+      titleEl.textContent = i18n.title;
+      statusEl.textContent = i18n.wait;
+      backBtnEl.textContent = i18n.goBack;
+
+      function parseQuery() {
+        return Object.fromEntries(new URLSearchParams(window.location.search));
+      }
+
+      function getBackUrl() {
+        try {
+          const value = localStorage.getItem("postLoginRedirect");
+          if (value) return value.startsWith("#/") ? "/" + value : value;
+        } catch {}
+        return "/profile";
+      }
+
+      function getPostLoginRedirect() {
+        try {
+          const search = new URLSearchParams(window.location.search || "");
+          const direct = search.get("redirect");
+          if (direct && direct.startsWith("/")) return direct;
+        } catch {}
+        try {
+          const value = localStorage.getItem("postLoginRedirect");
+          if (value) {
+            localStorage.removeItem("postLoginRedirect");
+            if (value.startsWith("#/")) return "/" + value;
+            return value;
+          }
+        } catch {}
+        return "/profile";
+      }
+
+      function showError(msg) {
+        statusEl.textContent = msg;
+        statusEl.className = "status error";
+        spinnerWrap.classList.add("hidden");
+        backBtnEl.href = getBackUrl();
+        backBtnEl.classList.remove("hidden");
+      }
+
+      async function sendToBackend(authCode) {
+        const token = localStorage.getItem("token") || "";
+        try {
+          const res = await fetch(base, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": token ? `Bearer ${token}` : ""
+            },
+            body: JSON.stringify({ code: authCode })
+          });
+          const text = await res.text();
+          const json = text ? JSON.parse(text) : null;
+          const ok = json && (json.code === 0 || json.code === "0");
+          const respCode = json ? String(json.code ?? "") : "";
+          if (ok) {
+            statusEl.textContent = i18n.success;
+            statusEl.className = "status success";
+            spinnerWrap.classList.add("hidden");
+            setTimeout(() => {
+              window.location.href = getPostLoginRedirect();
+            }, 600);
+            return;
+          }
+          const failedMessage = respCode === "403006"
+            ? i18n.discordAlreadyBound
+            : respCode === "40106"
+            ? i18n.discordTokenInvalid
+            : respCode === "50202"
+            ? i18n.discordApiError
+            : respCode === "50203"
+            ? i18n.discordBindFailed
+            : ((json && json.message) ? json.message : i18n.failed);
+          try { localStorage.setItem("discord_bind_error_code", respCode); } catch {}
+          try { localStorage.setItem("discord_bind_error_message", failedMessage); } catch {}
+          showError(failedMessage);
+        } catch {
+          try { localStorage.setItem("discord_bind_error_message", i18n.requestFailed); } catch {}
+          showError(i18n.requestFailed);
+        }
+      }
+
+      (function init() {
+        const params = parseQuery();
+        const savedState = localStorage.getItem("discord_bind_state");
+        localStorage.removeItem("discord_bind_state");
+
+        if (params.error) {
+          try { localStorage.setItem("discord_bind_error_message", i18n.failed); } catch {}
+          showError(i18n.failed);
+          return;
+        }
+
+        if (savedState && params.state !== savedState) {
+          try { localStorage.setItem("discord_bind_error_message", i18n.stateInvalid); } catch {}
+          showError(i18n.stateInvalid);
+          return;
+        }
+
+        if (!params.code) {
+          try { localStorage.setItem("discord_bind_error_message", i18n.codeMissing); } catch {}
+          showError(i18n.codeMissing);
+          return;
+        }
+
+        sendToBackend(params.code);
+      })();
+    </script>
+  </body>
+</html>

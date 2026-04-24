@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>X Bind Callback</title>
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../../_shared/callback-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../_shared/callback.css" />
+    <style>
+      :root { --provider-accent: #111827; }
+      html.dark { --provider-accent: #ffffff; }
+      .hidden { display: none !important; }
+      .back-btn {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 10px 24px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: inherit;
+        letter-spacing: 0.04em;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: background 0.2s;
+        text-decoration: none;
+      }
+      .back-btn:hover { background: var(--card2); }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="shell">
+      <div class="content">
+        <div class="badge">X</div>
+        <h1 class="title" data-i18n="title_processing">Binding in progress</h1>
+        <p id="status" class="status" data-i18n="status_wait">Please wait. This usually takes a moment.</p>
+        <div id="spinnerWrap" class="spinnerWrap" aria-hidden="true"><div class="spinner"></div></div>
+        <a id="backBtn" class="back-btn hidden" href="/profile">Go Back</a>
+      </div>
+    </div>
+
+    <script src="../../_shared/callback-i18n.js"></script>
+    <script>
+      const base = `${window.location.origin}/api/users/bind/x`;
+      const statusEl = document.getElementById("status");
+      const spinnerWrap = document.getElementById("spinnerWrap");
+      const backBtnEl = document.getElementById("backBtn");
+      const i18n = window.OAuthCallbackI18n ? window.OAuthCallbackI18n.init({ provider: "X" }) : null;
+      const t = i18n ? i18n.t : (k) => k;
+
+      function getBackUrl() {
+        try {
+          const value = localStorage.getItem("postLoginRedirect");
+          if (value) return value.startsWith("#/") ? "/" + value : value;
+        } catch {}
+        return "/profile";
+      }
+
+      function showError(msg) {
+        statusEl.textContent = msg;
+        statusEl.className = "status error";
+        spinnerWrap.classList.add("hidden");
+        backBtnEl.href = getBackUrl();
+        backBtnEl.classList.remove("hidden");
+      }
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => reg.unregister());
+        });
+      }
+      if ("caches" in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+
+      function parseQuery() {
+        return Object.fromEntries(new URLSearchParams(window.location.search));
+      }
+
+      let submitted = false;
+      async function sendToBackend(authCode) {
+        if (submitted) return;
+        submitted = true;
+
+        try { history.replaceState(null, "", window.location.pathname); } catch {}
+
+        const codeVerifier = localStorage.getItem("x_bind_code_verifier") || "";
+        localStorage.removeItem("x_bind_code_verifier");
+        localStorage.removeItem("x_bind_state");
+
+        const token = localStorage.getItem("token") || "";
+        const body = { code: authCode, codeVerifier };
+
+        try {
+          const res = await fetch(base, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": token ? `Bearer ${token}` : ""
+            },
+            body: JSON.stringify(body)
+          });
+          const text = await res.text();
+          const json = text ? JSON.parse(text) : null;
+          const respCode = json ? String(json.code ?? "") : "";
+          const ok = respCode === "0";
+          if (ok) {
+            statusEl.textContent = t("status_success_redirect");
+            statusEl.className = "status success";
+            spinnerWrap.classList.add("hidden");
+            await refreshProfile(token);
+            setTimeout(() => {
+              const redirect = getPostLoginRedirect();
+              window.location.href = redirect;
+            }, 600);
+            return;
+          }
+
+          if (respCode === "403004") {
+            showError("X account already exists. Binding is not allowed.");
+            return;
+          }
+          showError((json && json.message) ? json.message : t("status_failed_retry"));
+        } catch (err) {
+          showError(t("status_request_failed"));
+        }
+      }
+
+      async function refreshProfile(token) {
+        if (!token) return;
+        try {
+          const res = await fetch(`${window.location.origin}/api/users/me`, {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${token}` }
+          });
+          if (!res.ok) return;
+          const text = await res.text();
+          const json = text ? JSON.parse(text) : null;
+          const data = json && json.data ? json.data : null;
+          if (!data) return;
+          if (data.avatarUrl) localStorage.setItem("avatarUrl", data.avatarUrl);
+          if (data.nickname) localStorage.setItem("nickname", data.nickname);
+          if (data.xUserId) localStorage.setItem("xUserId", data.xUserId);
+          if (data.xUsername) localStorage.setItem("xUsername", data.xUsername);
+        } catch {}
+      }
+
+      function getPostLoginRedirect() {
+        try {
+          const search = new URLSearchParams(window.location.search || "");
+          const direct = search.get("redirect");
+          if (direct && direct.startsWith("/")) return direct;
+        } catch {}
+        try {
+          const value = localStorage.getItem("postLoginRedirect");
+          if (value) {
+            localStorage.removeItem("postLoginRedirect");
+            if (value.startsWith("#/")) return "/" + value;
+            return value;
+          }
+        } catch {}
+        return "/";
+      }
+
+      (function init() {
+        const params = parseQuery();
+        if (params.error) {
+          showError(t("status_failed_retry"));
+          return;
+        }
+
+        const savedState = localStorage.getItem("x_bind_state");
+        if (savedState && params.state !== savedState) {
+          showError(t("status_failed_retry"));
+          return;
+        }
+
+        if (!params.code) {
+          showError(t("status_failed_retry"));
+          return;
+        }
+
+        sendToBackend(params.code);
+      })();
+    </script>
+  </body>
+</html>

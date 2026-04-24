@@ -1,0 +1,10 @@
+{
+    "name": "quest-frontend",
+    "compatibility_date": "2024-09-23",
+    "assets": {
+        "directory": "./dist"
+    },
+    "observability": {
+        "enabled": true
+    }
+}

@@ -1,0 +1,168 @@
+/* Shared OAuth callback styling (static public pages).
+   Keep it self-contained: no build step, no Tailwind dependency. */
+
+:root {
+  /* Static public pages should match the app's light-first theme. */
+  color-scheme: light;
+
+  --provider-accent: #7c3aed; /* per-page override */
+
+  /* Light tokens (approx Tailwind bg/background text/foreground) */
+  --bg0: #ffffff;
+  --bg1: #f6f2ff;   /* purple-50-ish */
+  --bg2: #fff7ed;   /* amber-50-ish */
+  --card: rgba(255, 255, 255, 0.78);
+  --card2: rgba(255, 255, 255, 0.62);
+  --text: rgba(17, 24, 39, 0.96);
+  --muted: rgba(55, 65, 81, 0.78);
+  --muted2: rgba(55, 65, 81, 0.58);
+  --border: rgba(17, 24, 39, 0.10);
+  --border2: rgba(17, 24, 39, 0.08);
+  --shadow: rgba(17, 24, 39, 0.12);
+
+  --success: #10b981;
+  --error: #e11d48;
+  --spinner-accent: #f59e0b; /* amber-500 */
+
+  /* Homepage-like top blue glow (no background image) */
+  --glow-blue: rgba(56, 189, 248, 0.55);  /* sky-400 */
+  --glow-blue2: rgba(37, 99, 235, 0.32);  /* blue-600 */
+  --glow-blue3: rgba(99, 102, 241, 0.24); /* indigo-500 */
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Dark tokens (approx Profile.tsx dark variants) */
+  --bg0: #05010d;
+  --bg1: rgba(30, 27, 46, 0.75);
+  --bg2: rgba(5, 1, 13, 1);
+  --card: rgba(26, 26, 26, 0.44);
+  --card2: rgba(26, 26, 26, 0.34);
+  --text: rgba(255, 255, 255, 0.96);
+  --muted: rgba(255, 255, 255, 0.70);
+  --muted2: rgba(255, 255, 255, 0.48);
+  --border: rgba(255, 255, 255, 0.12);
+  --border2: rgba(255, 255, 255, 0.08);
+  --shadow: rgba(0, 0, 0, 0.50);
+  --spinner-accent: #f59e0b;
+
+  --glow-blue: rgba(56, 189, 248, 0.32);
+  --glow-blue2: rgba(37, 99, 235, 0.20);
+  --glow-blue3: rgba(99, 102, 241, 0.16);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg0);
+  color: var(--text);
+  font-family: Unbounded, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+}
+
+.bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  /* No image: simple home-like gradient + top blue glow */
+  background:
+    radial-gradient(980px 520px at 50% -10%, var(--glow-blue), transparent 62%),
+    radial-gradient(1200px 720px at 50% -22%, var(--glow-blue2), transparent 72%),
+    radial-gradient(900px 560px at 72% -16%, var(--glow-blue3), transparent 78%),
+    linear-gradient(135deg, var(--bg1), var(--bg0) 55%, var(--bg2));
+}
+
+.bg::after {
+  content: none;
+}
+
+html.dark .bg::after {
+  content: none;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 92vw);
+  padding: 28px 18px 34px;
+  display: grid;
+  place-items: center;
+}
+
+.content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted2);
+}
+
+.title {
+  margin: 2px 0 2px;
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.status {
+  position: relative;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.success { color: var(--success) !important; }
+.error { color: var(--error) !important; }
+
+.spinnerWrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid var(--border2);
+  border-top-color: var(--spinner-accent);
+  box-shadow: none;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .title { font-size: 22px; }
+}

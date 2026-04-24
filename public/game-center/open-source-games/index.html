@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GameCenter · Open Source Games</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a31; --txt:#e9efff; --muted:#9fb0dd; --accent:#6ea8ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:linear-gradient(180deg,#0b1020,#0f1730); color:var(--txt); }
+    .wrap { max-width:980px; margin:0 auto; padding:20px 16px 48px; }
+    h1 { margin:6px 0 6px; font-size:28px; }
+    .sub { color:var(--muted); margin-bottom:16px; }
+    .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    button { border:0; border-radius:10px; padding:10px 12px; background:#1e2a4f; color:#fff; cursor:pointer; }
+    button:hover { background:#273764; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+    .card { background:var(--card); border:1px solid #22305a; border-radius:12px; padding:12px; }
+    .name { font-weight:700; margin-bottom:8px; }
+    .row { display:flex; gap:8px; }
+    a { text-decoration:none; color:#fff; background:#2a3c70; padding:8px 10px; border-radius:8px; font-size:14px; }
+    a:hover { background:#35508f; }
+    .tiny { font-size:12px; color:var(--muted); margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎮 GameCenter 入口</h1>
+    <div class="sub">一键打开游戏 / Debug 模式（?debug=1）</div>
+
+    <div class="tools">
+      <button onclick="openAll(false)">打开全部（普通）</button>
+      <button onclick="openAll(true)">打开全部（Debug）</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div class="tiny">提示：iPhone Safari 如未即时刷新，长按刷新按钮后选“重新加载”</div>
+  </div>
+
+  <script>
+    const games = [
+      'darkninja','freedomroad','isagame','jellydoods','nugget_seeker',
+      'pebbleboy','pieattack','ropeninja','skylands','stickygoo','xtypesky','zapaliens'
+    ];
+
+    function gameHref(g, debug=false){
+      return `./${g}/${debug ? '?debug=1' : ''}`;
+    }
+
+    function render(){
+      const grid = document.getElementById('grid');
+      grid.innerHTML = games.map(g => `
+        <div class="card">
+          <div class="name">${g}</div>
+          <div class="row">
+            <a href="${gameHref(g,false)}">打开</a>
+            <a href="${gameHref(g,true)}">Debug</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAll(debug){
+      games.forEach((g, i) => setTimeout(() => window.open(gameHref(g, debug), '_blank'), i * 120));
+    }
+
+    render();
+  </script>
+</body>
+</html>

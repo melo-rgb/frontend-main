@@ -1,0 +1,26 @@
+{
+  "projectId": "anome",
+  "logoUrl": "/projects-assets/anome/logo.svg",
+  "website": {
+    "label": "ANOME.XYZ",
+    "url": "https://anome.xyz"
+  },
+  "socials": [
+    {
+      "platform": "X",
+      "label": "@ANOME_Official",
+      "url": "https://x.com/Anome_Official"
+    }
+  ],
+  "description": {
+    "zh": "ANOME 是全球首個將 AI Agent（智能體）與 GameFi 深度融合的去中心化平台。我們透過 AI 技術打破傳統遊戲的體力與時間限制，構建一個資產可互操作、收益自動化的全新遊戲世界。\n\n代幣 [$ANOME](https://www.binance.com/en/alpha/bsc/0x6bc3855827fa6ee1229c937a26bb9fca1a0ffbf0?ref=77933686) 已上架 Binance Alpha 等 10+ 家頂級交易所，並獲得 CertiK 審計 AA 級認證，確保生態經濟長期穩健發展。\n\n在 ANOME，你不只是在玩遊戲，更是在部署你的 AI 財富軍隊。",
+    "en": "ANOME is the world's first decentralized platform to achieve deep integration between AI Agents and GameFi. By leveraging AI technology, we break the physical and time constraints of traditional gaming, building a brand-new game world defined by asset interoperability and automated earnings.\n\nThe [$ANOME](https://www.binance.com/en/alpha/bsc/0x6bc3855827fa6ee1229c937a26bb9fca1a0ffbf0?ref=77933686) token is already listed on over 10 top-tier exchanges, including Binance Alpha, and has earned a Grade AA certification from CertiK—ensuring the long-term stability and security of our economic ecosystem.\n\nAt ANOME, you're not just playing a game—you're deploying your own AI wealth army.",
+    "vi": "ANOME là nền tảng phi tập trung đầu tiên trên thế giới kết hợp sâu giữa AI Agent (tác nhân thông minh) và GameFi. Thông qua công nghệ AI, chúng tôi phá vỡ giới hạn về thể lực và thời gian của game truyền thống, xây dựng một thế giới game hoàn toàn mới nơi tài sản có thể tương tác lẫn nhau và lợi nhuận được tự động hóa.\n\nToken $ANOME đã được niêm yết trên Binance Alpha và hơn 10 sàn giao dịch hàng đầu, đồng thời đạt chứng nhận kiểm toán cấp AA từ CertiK, đảm bảo hệ sinh thái phát triển ổn định và bền vững trong dài hạn.\n\nTại ANOME, bạn không chỉ chơi game , mà còn đang triển khai đội quân AI tạo ra tài sản cho riêng mình."
+  },
+  "assets": [
+    {
+      "type": "video",
+      "url": "https://cdn.levelup.land/quest-assets/intro/x9I7n/anome-20260317.mp4"
+    }
+  ]
+}

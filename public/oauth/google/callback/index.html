@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Google sign-in</title>
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../../_shared/callback-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../_shared/callback.css" />
+    <style>
+      :root { --provider-accent: #EA4335; }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="shell">
+      <div class="content">
+        <div class="badge">Google</div>
+        <h1 class="title" data-i18n="title_processing">Signing you in</h1>
+        <p id="status" class="status" data-i18n="status_wait">Please wait. This usually takes a moment.</p>
+        <div class="spinnerWrap" aria-hidden="true"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <script src="../../_shared/callback-i18n.js"></script>
+    <script>
+      const base = `${window.location.origin}/api/auth/google`;
+      const statusEl = document.getElementById("status");
+      const i18n = window.OAuthCallbackI18n ? window.OAuthCallbackI18n.init({ provider: "Google" }) : null;
+      const t = i18n ? i18n.t : (k) => k;
+
+      function parseHash() {
+        const hash = window.location.hash.replace(/^#/, "");
+        return Object.fromEntries(new URLSearchParams(hash));
+      }
+
+      function decodeJwtPayload(token) {
+        const parts = token.split(".");
+        if (parts.length < 2) return {};
+        const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const json = atob(payload);
+        try {
+          return JSON.parse(decodeURIComponent(escape(json)));
+        } catch {
+          return {};
+        }
+      }
+
+      function setTokens(data) {
+        if (data && data.accessToken) {
+          localStorage.setItem("token", data.accessToken);
+        }
+        if (data && data.refreshToken) {
+          localStorage.setItem("refreshToken", data.refreshToken);
+        }
+      }
+
+      function setProfile(data) {
+        const avatar =
+          (data && (data.headPhotoUrl || data.avatarUrl || data.avatar)) ||
+          (data && data.user && (data.user.headPhotoUrl || data.user.avatarUrl || data.user.avatar));
+        const nickname =
+          (data && (data.nickname || data.userName)) ||
+          (data && data.user && (data.user.nickname || data.user.name));
+        if (avatar) localStorage.setItem("avatarUrl", avatar);
+        if (nickname) localStorage.setItem("nickname", nickname);
+      }
+
+      function getCookie(name) {
+        const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+        return match ? decodeURIComponent(match[2]) : null;
+      }
+
+      function getStoredTracking() {
+        try {
+          const raw = sessionStorage.getItem("fb_tracking_context");
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        try {
+          const raw = localStorage.getItem("fb_tracking_context");
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        try {
+          const raw = localStorage.getItem("fb_attribution_context");
+          if (!raw) return null;
+          const stored = JSON.parse(raw);
+          return {
+            eventSourceUrl: stored.landing_url || window.location.href,
+            fbc: stored.fbc || stored._fbc || null,
+            fbp: stored.fbp || stored._fbp || null,
+            fbpixel_id: stored.fbpixel_id || null
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      function getFacebookRegistrationEventId() {
+        try {
+          return localStorage.getItem("fb_registration_event_id") || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function shouldTrackCompleteRegistration(data) {
+        return !!(data && (
+          data.isNewUser === true ||
+          data.newUser === true ||
+          data.registered === true ||
+          data.created === true ||
+          data.isRegister === true ||
+          data.firstLogin === true ||
+          data.eventName === "CompleteRegistration"
+        ));
+      }
+
+      function trackCompleteRegistration(eventId, pixelId) {
+        if (!eventId || !pixelId) return;
+        if (!window.fbq) {
+          const fbq = function () {
+            if (fbq.callMethod) {
+              fbq.callMethod.apply(fbq, arguments);
+            } else {
+              fbq.queue.push(arguments);
+            }
+          };
+          if (!window._fbq) window._fbq = fbq;
+          fbq.push = fbq;
+          fbq.loaded = true;
+          fbq.version = "2.0";
+          fbq.queue = [];
+          window.fbq = fbq;
+          const script = document.createElement("script");
+          script.async = true;
+          script.src = "https://connect.facebook.net/en_US/fbevents.js";
+          document.head.appendChild(script);
+        }
+        if (window.__fbPixelId !== pixelId) {
+          window.fbq("init", pixelId);
+          window.__fbPixelId = pixelId;
+        }
+        window.fbq("track", "CompleteRegistration", {}, { eventID: eventId });
+      }
+
+      async function sendToBackend(idToken) {
+        const claims = decodeJwtPayload(idToken);
+        const tracking = getStoredTracking();
+        const registrationEventId = getFacebookRegistrationEventId();
+        const body = {
+          provider: "google",
+          credential: idToken,
+          providerUserId: claims.sub || "",
+          email: claims.email || "",
+          nickname: claims.name || "",
+          avatarUrl: claims.picture || "",
+          deviceType: "web",
+          osVersion: navigator.userAgent,
+          locale: navigator.language || "",
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+          eventSourceUrl: (tracking && tracking.eventSourceUrl) || window.location.href,
+          fbc: (tracking && "fbc" in tracking ? tracking.fbc : getCookie("_fbc")) || null,
+          fbp: (tracking && "fbp" in tracking ? tracking.fbp : getCookie("_fbp")) || null,
+          fbpixel_id: (tracking && "fbpixel_id" in tracking ? tracking.fbpixel_id : null) || null,
+          eventId: registrationEventId,
+          event_id: registrationEventId
+        };
+
+        try {
+          const res = await fetch(base, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+          const text = await res.text();
+
+          try {
+            const json = JSON.parse(text);
+            const ok = json && (json.code === 0 || json.code === "0");
+            if (ok && json.data && json.data.accessToken) {
+              setTokens(json.data);
+              setProfile(json.data);
+              if (shouldTrackCompleteRegistration(json.data)) {
+                trackCompleteRegistration(registrationEventId, body.fbpixel_id);
+              }
+              try { sessionStorage.removeItem("fb_tracking_context"); } catch {}
+              try { localStorage.removeItem("fb_tracking_context"); } catch {}
+              statusEl.textContent = t("status_success_redirect");
+              statusEl.className = "status success";
+              setTimeout(() => {
+                const redirect = getPostLoginRedirect();
+                window.location.href = redirect;
+              }, 600);
+              return;
+            }
+          } catch {
+            // ignore non-json
+          }
+
+          statusEl.textContent = t("status_failed_retry");
+          statusEl.className = "status error";
+        } catch (err) {
+          statusEl.textContent = t("status_request_failed");
+          statusEl.className = "status error";
+        }
+      }
+
+      function getPostLoginRedirect() {
+        try {
+          const search = new URLSearchParams(window.location.search || "");
+          const direct = search.get("redirect");
+          if (direct && direct.startsWith("/")) {
+            return direct;
+          }
+        } catch {}
+        try {
+          const value = localStorage.getItem("postLoginRedirect");
+          if (value) {
+            localStorage.removeItem("postLoginRedirect");
+            if (value.startsWith("#/")) return "/" + value;
+            return value;
+          }
+        } catch {}
+        return "/";
+      }
+
+      (function init() {
+        const params = parseHash();
+        if (params.error) {
+          statusEl.textContent = t("status_failed_retry");
+          statusEl.className = "status error";
+          return;
+        }
+
+        const savedState = sessionStorage.getItem("google_oauth_state");
+        if (savedState && params.state !== savedState) {
+          statusEl.textContent = t("status_failed_retry");
+          statusEl.className = "status error";
+          return;
+        }
+
+        if (!params.id_token) {
+          statusEl.textContent = t("status_failed_retry");
+          statusEl.className = "status error";
+          return;
+        }
+
+        sendToBackend(params.id_token);
+      })();
+    </script>
+  </body>
+</html>
